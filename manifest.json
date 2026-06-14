@@ -1,0 +1,28 @@
+{
+  "name": "暗夜割草 · 幸存者传说",
+  "short_name": "暗夜割草",
+  "description": "控制角色在无尽的黑暗中前行，武器自动攻击，坚持到最后！",
+  "start_url": "./survivor.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0a0014",
+  "theme_color": "#1a0033",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["games", "entertainment"],
+  "lang": "zh-CN",
+  "scope": "./",
+  "prefer_related_applications": false
+}

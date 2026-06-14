@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+<meta name="theme-color" content="#C8102E" />
+<title>财源滚滚 · 接金币大作战</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Ma+Shan+Zheng&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --red:#C8102E;
+    --red-deep:#7A0A1C;
+    --red-soft:#E8384F;
+    --gold:#FFD23F;
+    --gold-deep:#B8860B;
+    --cream:#FFF4D6;
+    --ink:#2B0A0A;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;overflow:hidden;background:#1a0505;font-family:'ZCOOL KuaiLe','Ma Shan Zheng',system-ui,sans-serif;user-select:none;}
+  body{
+    display:flex;align-items:center;justify-content:center;
+    background:
+      radial-gradient(ellipse at 50% 0%, #3a0a12 0%, #1a0505 60%, #0a0202 100%);
+  }
+  #stage{
+    position:relative;width:min(100vw,480px);height:min(100vh,900px);
+    aspect-ratio:9/16;overflow:hidden;touch-action:none;
+    background:
+      radial-gradient(ellipse at 50% 20%, #4a1020 0%, transparent 60%),
+      linear-gradient(180deg,#3a0a12 0%,#1a0505 100%);
+    border-radius:0;
+    box-shadow:0 0 80px rgba(255,210,63,.08) inset;
+  }
+  canvas{position:absolute;inset:0;width:100%;height:100%;display:block;}
+
+  /* Top HUD */
+  .hud{
+    position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;
+    padding:14px 16px;pointer-events:none;z-index:5;
+  }
+  .pill{
+    display:flex;flex-direction:column;align-items:center;gap:2px;
+    padding:8px 14px;border-radius:16px;
+    background:linear-gradient(180deg,rgba(255,244,214,.95),rgba(255,210,63,.9));
+    color:var(--red-deep);font-size:14px;letter-spacing:1px;
+    box-shadow:0 4px 0 rgba(122,10,28,.45), 0 0 0 2px rgba(255,210,63,.6) inset, 0 8px 20px rgba(0,0,0,.35);
+    min-width:92px;
+  }
+  .pill .big{font-size:22px;font-weight:700;color:var(--red);line-height:1;}
+  .pill .label{font-size:11px;opacity:.75;}
+  .pill.timer{background:linear-gradient(180deg,#fff 0%,#FFE08A 100%);}
+  .pill.timer .big{color:var(--red-deep);}
+  .pill.timer.warn .big{color:#ff2d2d;animation:pulse 0.6s infinite;}
+  .pill.combo{background:linear-gradient(180deg,#FFE8F0 0%,#FFC4D6 100%);}
+  .pill.combo.hot{animation:comboHot .5s ease-out;}
+  @keyframes pulse{0%,100%{transform:scale(1);}50%{transform:scale(1.08);}}
+  @keyframes comboHot{0%{transform:scale(1.4) rotate(-4deg);}100%{transform:scale(1) rotate(0);}}
+
+  /* Screens (start/end) */
+  .screen{
+    position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    padding:24px;gap:18px;
+    background:radial-gradient(ellipse at 50% 30%, rgba(255,210,63,.18) 0%, transparent 60%), rgba(26,5,5,.85);
+    backdrop-filter:blur(6px);
+    animation:fadeIn .45s ease-out;
+  }
+  .screen.hidden{display:none;}
+  @keyframes fadeIn{from{opacity:0;transform:scale(.96);}to{opacity:1;transform:scale(1);}}
+
+  .title-wrap{
+    text-align:center;position:relative;margin-bottom:4px;
+  }
+  .title{
+    font-family:'Ma Shan Zheng','ZCOOL KuaiLe',serif;
+    font-size:62px;line-height:1.05;letter-spacing:6px;
+    background:linear-gradient(180deg,#FFF1A8 0%,#FFD23F 45%,#B8860B 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    text-shadow:0 0 30px rgba(255,210,63,.25);
+    filter:drop-shadow(0 6px 0 rgba(122,10,28,.75));
+    animation:titleFloat 3.2s ease-in-out infinite;
+  }
+  .subtitle{
+    font-size:18px;color:#FFE8A0;letter-spacing:4px;margin-top:6px;opacity:.9;
+  }
+  @keyframes titleFloat{0%,100%{transform:translateY(0) rotate(-1deg);}50%{transform:translateY(-6px) rotate(1deg);}}
+
+  .lanterns{display:flex;gap:28px;margin-top:4px;}
+  .lantern{
+    width:56px;height:72px;border-radius:50%;
+    background:radial-gradient(ellipse at 30% 30%, #FF6B7A 0%, #C8102E 60%, #7A0A1C 100%);
+    position:relative;box-shadow:0 0 30px rgba(255,60,80,.45), inset -8px -8px 16px rgba(0,0,0,.3);
+    animation:sway 2.8s ease-in-out infinite;
+  }
+  .lantern:nth-child(2){animation-delay:-.9s;background:radial-gradient(ellipse at 30% 30%, #FF8A6B 0%, #E24A2B 60%, #8a2010 100%);}
+  .lantern:nth-child(3){animation-delay:-1.8s;background:radial-gradient(ellipse at 30% 30%, #FFD26B 0%, #D8941A 60%, #7A4A10 100%);}
+  .lantern::before{content:"";position:absolute;left:50%;top:-12px;transform:translateX(-50%);width:2px;height:12px;background:#FFD23F;}
+  .lantern::after{content:"福";position:absolute;inset:0;display:grid;place-items:center;color:#FFD23F;font-size:26px;font-family:'Ma Shan Zheng',serif;text-shadow:0 2px 0 rgba(0,0,0,.3);}
+  @keyframes sway{0%,100%{transform:rotate(-6deg);}50%{transform:rotate(6deg);}}
+
+  .rules{
+    background:linear-gradient(180deg,rgba(255,244,214,.08),rgba(255,210,63,.05));
+    border:1.5px solid rgba(255,210,63,.3);
+    border-radius:16px;padding:14px 18px;color:#FFE8A0;font-size:14px;line-height:1.8;letter-spacing:1px;
+    max-width:320px;
+  }
+  .rules b{color:var(--gold);}
+  .rules .row{display:flex;justify-content:space-between;gap:16px;}
+  .rules .row span:last-child{color:#fff;font-weight:700;}
+
+  .btn{
+    position:relative;cursor:pointer;border:none;outline:none;pointer-events:auto;
+    font-family:inherit;font-size:24px;letter-spacing:4px;
+    padding:16px 42px;border-radius:999px;color:#fff;
+    background:linear-gradient(180deg,#FF4D5E 0%,#C8102E 60%,#7A0A1C 100%);
+    box-shadow:
+      0 6px 0 #5a0610,
+      0 12px 24px rgba(0,0,0,.45),
+      0 0 0 3px rgba(255,210,63,.5) inset,
+      0 0 30px rgba(255,210,63,.2);
+    transition:transform .08s ease, box-shadow .08s ease;
+    animation:btnGlow 2.2s ease-in-out infinite;
+  }
+  .btn:active{transform:translateY(4px);box-shadow:0 2px 0 #5a0610,0 4px 10px rgba(0,0,0,.4),0 0 0 3px rgba(255,210,63,.5) inset;}
+  @keyframes btnGlow{0%,100%{filter:brightness(1);}50%{filter:brightness(1.15);}}
+  .btn .shine{
+    position:absolute;top:4px;left:14px;right:14px;height:30%;
+    background:linear-gradient(180deg,rgba(255,255,255,.55),transparent);
+    border-radius:999px;pointer-events:none;
+  }
+
+  .final-score{
+    font-family:'Ma Shan Zheng',serif;color:#FFD23F;
+    display:flex;flex-direction:column;align-items:center;gap:2px;margin-top:4px;
+  }
+  .final-score .label{font-size:18px;color:#FFE8A0;letter-spacing:6px;}
+  .final-score .num{font-size:84px;line-height:1;filter:drop-shadow(0 6px 0 rgba(122,10,28,.8));}
+  .final-score .sub{font-size:15px;color:#FFE8A0;letter-spacing:2px;opacity:.85;}
+
+  .taptip{
+    position:absolute;bottom:18px;left:0;right:0;text-align:center;
+    color:rgba(255,232,160,.6);font-size:13px;letter-spacing:3px;z-index:4;
+    animation:tipblink 1.8s ease-in-out infinite;pointer-events:none;
+  }
+  @keyframes tipblink{0%,100%{opacity:.4;}50%{opacity:.9;}}
+
+  /* Floating "+100" style score popups drawn in canvas; skip here */
+
+  .best-badge{
+    display:inline-flex;align-items:center;gap:6px;
+    padding:6px 14px;border-radius:999px;font-size:13px;letter-spacing:2px;
+    background:linear-gradient(180deg,#FFD23F,#B8860B);color:#4a1020;
+    box-shadow:0 2px 0 rgba(122,10,28,.4), 0 0 0 2px rgba(255,210,63,.4) inset;
+    font-weight:700;
+  }
+</style>
+</head>
+<body>
+  <div id="stage">
+    <canvas id="game"></canvas>
+
+    <!-- HUD -->
+    <div class="hud" id="hud" style="display:none;">
+      <div class="pill"><span class="label">得分</span><span class="big" id="score">0</span></div>
+      <div class="pill timer" id="timerPill"><span class="label">时间</span><span class="big" id="timer">60</span></div>
+      <div class="pill combo" id="comboPill"><span class="label">连击</span><span class="big" id="combo">0</span></div>
+    </div>
+
+    <!-- Start screen -->
+    <div class="screen" id="startScreen">
+      <div class="lanterns"><div class="lantern"></div><div class="lantern"></div><div class="lantern"></div></div>
+      <div class="title-wrap">
+        <div class="title">财源滚滚</div>
+        <div class="subtitle">接 金 币 大 作 战</div>
+      </div>
+      <div class="rules">
+        <div class="row"><span>🟡 金币</span><span>+10</span></div>
+        <div class="row"><span>🟠 元宝</span><span>+50</span></div>
+        <div class="row"><span>🎁 礼盒</span><span>+100</span></div>
+        <div class="row"><span>💣 炸弹</span><span>-30 · 躲避！</span></div>
+        <div class="row"><span>🔥 连击越多</span><span>倍率越高</span></div>
+      </div>
+      <button class="btn" id="startBtn">
+        <span class="shine"></span>
+        开 始 抢 钱
+      </button>
+      <div class="best-badge" id="bestBadge">最高分 0</div>
+    </div>
+
+    <!-- End screen -->
+    <div class="screen hidden" id="endScreen">
+      <div class="title" style="font-size:48px;">游戏结束</div>
+      <div class="final-score">
+        <span class="label">本局得分</span>
+        <span class="num" id="finalScore">0</span>
+        <span class="sub" id="finalComment">恭喜发财！</span>
+      </div>
+      <div class="best-badge" id="bestBadgeEnd">最高分 0</div>
+      <button class="btn" id="retryBtn"><span class="shine"></span>再 来 一 局</button>
+    </div>
+
+    <div class="taptip" id="tapTip" style="display:none;">← 左右拖动聚宝盆 →</div>
+  </div>
+
+<script>
+(() => {
+  'use strict';
+
+  // ---------- Canvas & DPI ----------
+  const stage = document.getElementById('stage');
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+
+  let W = 0, H = 0, DPR = 1;
+
+  function resize(){
+    const rect = stage.getBoundingClientRect();
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = rect.width; H = rect.height;
+    canvas.width = Math.floor(W * DPR);
+    canvas.height = Math.floor(H * DPR);
+    ctx.setTransform(DPR,0,0,DPR,0,0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  // ---------- Game State ----------
+  const STATE = { IDLE:'idle', PLAY:'play', OVER:'over' };
+  let state = STATE.IDLE;
+
+  let score = 0;
+  let combo = 0;           // current combo
+  let comboTimer = 0;      // resets combo if no good catch
+  let timeLeft = 60;
+  let lastTs = 0;
+  let spawnTimer = 0;
+  let best = parseInt(localStorage.getItem('cy_best') || '0', 10) || 0;
+
+  const basket = { x: 0, y: 0, w: 120, h: 64, targetX: 0, vx: 0 };
+  const items = [];        // falling things
+  const particles = [];    // sparkles
+  const popups = [];       // floating "+10" texts
+  const clouds = [];       // decorative drifting clouds
+
+  // Pre-layout clouds
+  for(let i=0;i<6;i++){
+    clouds.push({x: Math.random(), y: Math.random()*0.6, s: 0.4 + Math.random()*0.6, r: 40 + Math.random()*60, vx: (Math.random()<.5?-1:1) * (0.00004 + Math.random()*0.00006)});
+  }
+
+  function layoutBasket(){
+    basket.w = Math.max(90, W * 0.26);
+    basket.h = basket.w * 0.55;
+    basket.y = H - basket.h - 40;
+    if (basket.x === 0) basket.x = basket.targetX = W/2;
+  }
+
+  // ---------- Item Types ----------
+  const ITEMS = {
+    coin:    { weight: 60, score: 10,   color: '#FFD23F', ring:'#B8860B', emoji:'💰', good:true, radius:22 },
+    ingot:   { weight: 25, score: 50,   color: '#FFB13C', ring:'#8a4a10', emoji:'🟠', good:true, radius:26 },
+    gift:    { weight: 8,  score: 100,  color: '#FF5D7A', ring:'#7a0a1c', emoji:'🎁', good:true, radius:28 },
+    bomb:    { weight: 7,  score: -30,  color: '#2b2b2b', ring:'#000000', emoji:'💣', good:false, radius:26 },
+  };
+  function pickKind(){
+    const total = Object.values(ITEMS).reduce((a,b)=>a+b.weight,0);
+    let r = Math.random()*total;
+    for (const k of Object.keys(ITEMS)){
+      r -= ITEMS[k].weight;
+      if (r <= 0) return k;
+    }
+    return 'coin';
+  }
+
+  // ---------- Input ----------
+  let dragging = false;
+  function setBasketTo(clientX){
+    const rect = stage.getBoundingClientRect();
+    const x = clientX - rect.left;
+    basket.targetX = Math.max(basket.w*0.5, Math.min(W - basket.w*0.5, x));
+  }
+  stage.addEventListener('pointerdown', (e)=>{
+    if (state !== STATE.PLAY) return;
+    dragging = true; setBasketTo(e.clientX);
+    e.preventDefault();
+  });
+  stage.addEventListener('pointermove', (e)=>{
+    if (!dragging) return;
+    setBasketTo(e.clientX);
+    e.preventDefault();
+  });
+  window.addEventListener('pointerup', ()=>{ dragging = false; });
+  window.addEventListener('pointercancel', ()=>{ dragging = false; });
+
+  // Keyboard for desktop fun
+  const keys = {};
+  window.addEventListener('keydown', (e)=>{ keys[e.key]=true; });
+  window.addEventListener('keyup', (e)=>{ keys[e.key]=false; });
+
+  // ---------- UI elements ----------
+  const elScore = document.getElementById('score');
+  const elTimer = document.getElementById('timer');
+  const elCombo = document.getElementById('combo');
+  const elTimerPill = document.getElementById('timerPill');
+  const elComboPill = document.getElementById('comboPill');
+  const elHud = document.getElementById('hud');
+  const elStart = document.getElementById('startScreen');
+  const elEnd = document.getElementById('endScreen');
+  const elFinal = document.getElementById('finalScore');
+  const elFinalComment = document.getElementById('finalComment');
+  const elBest = document.getElementById('bestBadge');
+  const elBestEnd = document.getElementById('bestBadgeEnd');
+  const elTapTip = document.getElementById('tapTip');
+
+  function refreshBestUI(){
+    elBest.textContent = '最高分 ' + best;
+    elBestEnd.textContent = '最高分 ' + best;
+  }
+  refreshBestUI();
+
+  document.getElementById('startBtn').addEventListener('click', startGame);
+  document.getElementById('retryBtn').addEventListener('click', startGame);
+
+  // ---------- Start / End ----------
+  function startGame(){
+    layoutBasket();
+    score = 0; combo = 0; comboTimer = 0; timeLeft = 60;
+    items.length = 0; particles.length = 0; popups.length = 0;
+    spawnTimer = 0; lastTs = 0;
+    elScore.textContent = '0'; elTimer.textContent = '60'; elCombo.textContent = '0';
+    elTimerPill.classList.remove('warn');
+    state = STATE.PLAY;
+    elStart.classList.add('hidden'); elEnd.classList.add('hidden');
+    elHud.style.display = 'flex';
+    elTapTip.style.display = 'block';
+    setTimeout(()=>{ elTapTip.style.display = 'none'; }, 2500);
+    requestAnimationFrame(loop);
+  }
+
+  function endGame(){
+    state = STATE.OVER;
+    if (score > best){ best = score; localStorage.setItem('cy_best', String(best)); }
+    refreshBestUI();
+    elFinal.textContent = score;
+    elFinalComment.textContent =
+      score >= 2000 ? '财富自由！请收下我的膝盖 🫡' :
+      score >= 1200 ? '恭喜发财，大吉大利！' :
+      score >= 600  ? '小赚一笔，继续加油！' :
+                       '重在参与，再来一局！';
+    elHud.style.display = 'none';
+    elEnd.classList.remove('hidden');
+  }
+
+  // ---------- Spawn ----------
+  function spawn(){
+    const kind = pickKind();
+    const def = ITEMS[kind];
+    const x = 30 + Math.random() * (W - 60);
+    items.push({
+      kind, def, x, y: -40,
+      vx: (Math.random() - 0.5) * 40,
+      vy: 120 + Math.random()*80 + Math.max(0, (60 - timeLeft)) * 2.2,
+      rot: Math.random()*Math.PI*2,
+      vr: (Math.random()-0.5) * 4,
+      r: def.radius,
+      caught:false,
+    });
+  }
+
+  // ---------- Effects ----------
+  function burstParticles(x,y,color,count=16){
+    for(let i=0;i<count;i++){
+      const a = Math.random()*Math.PI*2;
+      const sp = 120 + Math.random()*260;
+      particles.push({
+        x,y, vx: Math.cos(a)*sp, vy: Math.sin(a)*sp - 40,
+        g: 420, life: 0.55 + Math.random()*0.35, age:0,
+        size: 2 + Math.random()*3, color,
+      });
+    }
+  }
+  function flashPopup(x,y,text,color){
+    popups.push({ x, y, text, color, age:0, life:0.9, vy:-80 });
+  }
+  function shake(amount){
+    // simple additive shake via global offset (draw phase uses it)
+    shakeT = 0.25;
+    shakeMag = amount;
+  }
+  let shakeT = 0, shakeMag = 0;
+
+  // ---------- Collision / Catch ----------
+  function catchZone(){
+    // an ellipse at the basket top opening
+    return { x: basket.x, y: basket.y + basket.h*0.25, rx: basket.w*0.42, ry: basket.h*0.35 };
+  }
+  function inCatchZone(it){
+    const z = catchZone();
+    const dx = (it.x - z.x)/z.rx, dy = (it.y - z.y)/z.ry;
+    return dx*dx + dy*dy <= 1 && it.vy > 0;
+  }
+
+  function onCatch(it){
+    if (it.caught) return;
+    it.caught = true;
+    const def = it.def;
+    if (def.good){
+      combo = Math.min(combo+1, 99);
+      comboTimer = 1.2;
+      const mult = combo >= 15 ? 3 : combo >= 8 ? 2 : combo >= 4 ? 1.5 : 1;
+      const gained = Math.round(def.score * mult);
+      score = Math.max(0, score + gained);
+      burstParticles(it.x, it.y, def.color, 22);
+      const txt = (mult>1? '+':'+') + gained + (mult>1?'  x'+Math.floor(mult*10)/10:'');
+      flashPopup(it.x, it.y-10, txt, def.color);
+      if (combo>=4) elComboPill.classList.remove('hot'), void elComboPill.offsetWidth, elComboPill.classList.add('hot');
+      if (it.kind === 'gift') shake(8);
+    } else {
+      combo = 0; comboTimer = 0;
+      score = Math.max(0, score + def.score);
+      burstParticles(it.x, it.y, '#ff4040', 30);
+      burstParticles(it.x, it.y, '#ffaa00', 20);
+      flashPopup(it.x, it.y-10, String(def.score), '#ff6060');
+      shake(14);
+    }
+    elScore.textContent = score;
+    elCombo.textContent = combo;
+  }
+
+  // ---------- Drawing helpers ----------
+  function drawBackground(t){
+    // gradient base
+    ctx.clearRect(0,0,W,H);
+    const g = ctx.createLinearGradient(0,0,0,H);
+    g.addColorStop(0,'#4a1020');
+    g.addColorStop(0.55,'#2a0610');
+    g.addColorStop(1,'#15030a');
+    ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
+
+    // soft glow top
+    const gg = ctx.createRadialGradient(W*0.5, -40, 40, W*0.5, -40, H*0.6);
+    gg.addColorStop(0,'rgba(255,210,63,0.18)');
+    gg.addColorStop(1,'rgba(255,210,63,0)');
+    ctx.fillStyle = gg; ctx.fillRect(0,0,W,H);
+
+    // clouds (subtle gold drifting circles)
+    for (const c of clouds){
+      c.x += c.vx; if (c.x < -0.2) c.x = 1.2; if (c.x > 1.2) c.x = -0.2;
+      const cx = c.x*W, cy = c.y*H;
+      const rg = ctx.createRadialGradient(cx,cy,2,cx,cy,c.r);
+      rg.addColorStop(0,'rgba(255,210,63,0.12)');
+      rg.addColorStop(1,'rgba(255,210,63,0)');
+      ctx.fillStyle = rg;
+      ctx.beginPath(); ctx.arc(cx,cy,c.r,0,Math.PI*2); ctx.fill();
+    }
+
+    // vertical faint pattern lines
+    ctx.strokeStyle = 'rgba(255,210,63,0.05)';
+    ctx.lineWidth = 1;
+    for(let x=0; x<W; x+=36){
+      ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke();
+    }
+  }
+
+  function drawBasket(){
+    // basket = 聚宝盆 / 福袋
+    const x = basket.x, y = basket.y, w = basket.w, h = basket.h;
+    ctx.save();
+    // slight tilt based on velocity
+    const tilt = Math.max(-0.18, Math.min(0.18, basket.vx * 0.004));
+    ctx.translate(x, y + h*0.5);
+    ctx.rotate(tilt);
+
+    // shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+    ctx.beginPath(); ctx.ellipse(0, h*0.55, w*0.48, 6, 0, 0, Math.PI*2); ctx.fill();
+
+    // body (red sack)
+    const bodyGrad = ctx.createLinearGradient(0,-h*0.5,0,h*0.5);
+    bodyGrad.addColorStop(0,'#ff7a88');
+    bodyGrad.addColorStop(0.5,'#E8384F');
+    bodyGrad.addColorStop(1,'#7A0A1C');
+    ctx.fillStyle = bodyGrad;
+    ctx.beginPath();
+    // sack shape
+    ctx.moveTo(-w*0.5, h*0.5);
+    ctx.quadraticCurveTo(-w*0.58, 0, -w*0.42, -h*0.35);
+    ctx.quadraticCurveTo(0, -h*0.55, w*0.42, -h*0.35);
+    ctx.quadraticCurveTo(w*0.58, 0, w*0.5, h*0.5);
+    ctx.closePath(); ctx.fill();
+
+    // gold tie/rim at top
+    const rimGrad = ctx.createLinearGradient(0,-h*0.45,0,-h*0.3);
+    rimGrad.addColorStop(0,'#FFF1A8'); rimGrad.addColorStop(1,'#B8860B');
+    ctx.fillStyle = rimGrad;
+    ctx.beginPath();
+    ctx.ellipse(0, -h*0.36, w*0.44, h*0.08, 0, 0, Math.PI*2);
+    ctx.fill();
+
+    // rim dark edge
+    ctx.strokeStyle = 'rgba(122,10,28,0.6)'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(0, -h*0.36, w*0.44, h*0.08, 0, 0, Math.PI*2);
+    ctx.stroke();
+
+    // opening highlight (inner ellipse)
+    const openGrad = ctx.createRadialGradient(0,-h*0.36,2, 0,-h*0.36,w*0.4);
+    openGrad.addColorStop(0,'rgba(40,6,14,0.85)');
+    openGrad.addColorStop(1,'rgba(40,6,14,0)');
+    ctx.fillStyle = openGrad;
+    ctx.beginPath();
+    ctx.ellipse(0, -h*0.36, w*0.4, h*0.06, 0, 0, Math.PI*2);
+    ctx.fill();
+
+    // gold character 福
+    ctx.fillStyle = '#FFD23F';
+    ctx.font = 'bold ' + Math.floor(h*0.45) + "px 'Ma Shan Zheng','ZCOOL KuaiLe',serif";
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 4; ctx.shadowOffsetY = 2;
+    ctx.fillText('福', 0, h*0.18);
+    ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+
+    // tassels/strings on the side
+    ctx.strokeStyle = '#FFD23F'; ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(-w*0.28, -h*0.34);
+    ctx.quadraticCurveTo(-w*0.38, -h*0.05, -w*0.3, h*0.15);
+    ctx.moveTo(w*0.28, -h*0.34);
+    ctx.quadraticCurveTo(w*0.38, -h*0.05, w*0.3, h*0.15);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function drawCoin(it){
+    const { x, y, r, rot, def } = it;
+    ctx.save(); ctx.translate(x,y); ctx.rotate(rot);
+    // shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.25)';
+    ctx.beginPath(); ctx.ellipse(0, r*0.95, r*0.8, 4, 0, 0, Math.PI*2); ctx.fill();
+
+    // body
+    const g = ctx.createRadialGradient(-r*0.3,-r*0.3,r*0.1, 0,0,r);
+    g.addColorStop(0,'#FFF1A8'); g.addColorStop(0.65,'#FFD23F'); g.addColorStop(1,'#B8860B');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(0,0,r,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle = '#7a4a10'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(0,0,r,0,Math.PI*2); ctx.stroke();
+
+    // inner ring
+    ctx.strokeStyle = 'rgba(122,74,16,0.55)'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(0,0,r*0.75,0,Math.PI*2); ctx.stroke();
+
+    // 福
+    ctx.fillStyle = '#7a4a10';
+    ctx.font = 'bold ' + Math.floor(r*0.9) + "px 'Ma Shan Zheng',serif";
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText('福',0,2);
+    ctx.restore();
+  }
+
+  function drawIngot(it){
+    const { x, y, r, rot, def } = it;
+    ctx.save(); ctx.translate(x,y); ctx.rotate(rot*0.3);
+    const w = r*2.2, h = r*1.3;
+    // shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.25)';
+    ctx.beginPath(); ctx.ellipse(0, h*0.55, w*0.5, 4, 0, 0, Math.PI*2); ctx.fill();
+
+    // ingot shape (元宝): wider flatter top with ear lobes, curved bottom
+    const g = ctx.createLinearGradient(0,-h*0.5,0,h*0.5);
+    g.addColorStop(0,'#FFF1A8'); g.addColorStop(0.5,'#FFC14F'); g.addColorStop(1,'#8a4a10');
+    ctx.fillStyle = g;
+
+    // main body (trapezoid-ish with rounded top)
+    ctx.beginPath();
+    ctx.moveTo(-w*0.45, h*0.4);
+    ctx.lineTo(w*0.45, h*0.4);
+    ctx.quadraticCurveTo(w*0.55, 0, w*0.42, -h*0.15);
+    // left ear
+    ctx.quadraticCurveTo(w*0.2, -h*0.5, 0, -h*0.5);
+    ctx.quadraticCurveTo(-w*0.2, -h*0.5, -w*0.42, -h*0.15);
+    ctx.quadraticCurveTo(-w*0.55, 0, -w*0.45, h*0.4);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#5a3008'; ctx.lineWidth = 2; ctx.stroke();
+
+    // top oval opening
+    ctx.fillStyle = '#FFE8A0';
+    ctx.beginPath(); ctx.ellipse(0,-h*0.42, w*0.28, h*0.1, 0, 0, Math.PI*2); ctx.fill();
+    ctx.strokeStyle = '#8a4a10'; ctx.stroke();
+
+    // shine line
+    ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(-w*0.2, 0); ctx.quadraticCurveTo(0, h*0.15, w*0.18, 0); ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function drawGift(it){
+    const { x, y, r, rot } = it;
+    ctx.save(); ctx.translate(x,y); ctx.rotate(Math.sin(rot)*0.15);
+    const s = r*1.8;
+    // shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.25)';
+    ctx.beginPath(); ctx.ellipse(0, s*0.55, s*0.48, 4, 0, 0, Math.PI*2); ctx.fill();
+
+    // box
+    const g = ctx.createLinearGradient(0,-s*0.5,0,s*0.5);
+    g.addColorStop(0,'#ff7a88'); g.addColorStop(1,'#C8102E');
+    ctx.fillStyle = g;
+    roundRect(ctx, -s*0.45, -s*0.35, s*0.9, s*0.7, 6); ctx.fill();
+    ctx.strokeStyle = '#5a0610'; ctx.lineWidth = 2;
+    roundRect(ctx, -s*0.45, -s*0.35, s*0.9, s*0.7, 6); ctx.stroke();
+
+    // ribbon vertical
+    ctx.fillStyle = '#FFD23F';
+    roundRect(ctx, -s*0.08, -s*0.35, s*0.16, s*0.7, 3); ctx.fill();
+    // ribbon horizontal (top flap)
+    ctx.fillStyle = '#ff5d7a';
+    roundRect(ctx, -s*0.45, -s*0.1, s*0.9, s*0.2, 3); ctx.fill();
+    // bow knot
+    ctx.fillStyle = '#FFD23F';
+    ctx.beginPath();
+    ctx.ellipse(-s*0.18,-s*0.35,s*0.14,s*0.08,0,0,Math.PI*2); ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(s*0.18,-s*0.35,s*0.14,s*0.08,0,0,Math.PI*2); ctx.fill();
+    // knot center
+    ctx.fillStyle = '#E8384F';
+    roundRect(ctx, -s*0.06, -s*0.42, s*0.12, s*0.14, 3); ctx.fill();
+
+    // sparkle
+    ctx.fillStyle = 'rgba(255,255,255,0.9)';
+    ctx.fillRect(-s*0.3, -s*0.25, 6, 2); ctx.fillRect(-s*0.32, -s*0.27, 2, 6);
+    ctx.restore();
+  }
+
+  function drawBomb(it){
+    const { x, y, r, rot } = it;
+    ctx.save(); ctx.translate(x,y);
+    // shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.3)';
+    ctx.beginPath(); ctx.ellipse(0, r*0.95, r*0.8, 4, 0, 0, Math.PI*2); ctx.fill();
+
+    // body
+    const g = ctx.createRadialGradient(-r*0.3,-r*0.3,r*0.1, 0,0,r);
+    g.addColorStop(0,'#555'); g.addColorStop(0.7,'#222'); g.addColorStop(1,'#000');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(0,0,r,0,Math.PI*2); ctx.fill();
+    // highlight
+    ctx.fillStyle = 'rgba(255,255,255,0.18)';
+    ctx.beginPath(); ctx.arc(-r*0.3,-r*0.3,r*0.25,0,Math.PI*2); ctx.fill();
+
+    // fuse
+    ctx.strokeStyle = '#8a5a20'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(r*0.3,-r*0.6);
+    ctx.quadraticCurveTo(r*0.6,-r*0.9, r*0.5,-r*1.1); ctx.stroke();
+
+    // spark (flickering)
+    const sp = 2 + Math.sin(performance.now()*0.02)*1.2;
+    ctx.fillStyle = '#ffcc00';
+    ctx.beginPath(); ctx.arc(r*0.5,-r*1.1, sp+2, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#ff4d2e';
+    ctx.beginPath(); ctx.arc(r*0.5,-r*1.1, sp, 0, Math.PI*2); ctx.fill();
+
+    // skull hint - tiny X eyes
+    ctx.fillStyle = '#ff3030';
+    ctx.font = 'bold ' + Math.floor(r*0.55) + "px sans-serif";
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('×', -r*0.25, 0); ctx.fillText('×', r*0.25, 0);
+
+    ctx.restore();
+  }
+
+  function roundRect(ctx, x, y, w, h, r){
+    ctx.beginPath();
+    ctx.moveTo(x+r,y);
+    ctx.arcTo(x+w,y,x+w,y+h,r);
+    ctx.arcTo(x+w,y+h,x,y+h,r);
+    ctx.arcTo(x,y+h,x,y,r);
+    ctx.arcTo(x,y,x+w,y,r);
+    ctx.closePath();
+  }
+
+  function drawItem(it){
+    if (it.kind === 'coin') return drawCoin(it);
+    if (it.kind === 'ingot') return drawIngot(it);
+    if (it.kind === 'gift') return drawGift(it);
+    if (it.kind === 'bomb') return drawBomb(it);
+  }
+
+  function drawParticles(){
+    for (const p of particles){
+      const a = 1 - (p.age / p.life);
+      ctx.globalAlpha = Math.max(0,a);
+      ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI*2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+  function drawPopups(){
+    for (const p of popups){
+      const a = 1 - (p.age / p.life);
+      ctx.globalAlpha = Math.max(0,a);
+      ctx.fillStyle = p.color;
+      ctx.font = 'bold 24px "ZCOOL KuaiLe",sans-serif';
+      ctx.textAlign = 'center';
+      ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = 4; ctx.shadowOffsetY = 2;
+      ctx.fillText(p.text, p.x, p.y);
+      ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // combo heat line
+  function drawComboBar(){
+    if (combo <= 0) return;
+    const h = 6;
+    const y = H - 22;
+    const pad = 20;
+    const pct = Math.min(1, comboTimer/1.2);
+    const w = (W - pad*2) * pct;
+    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+    roundRect(ctx, pad, y, W-pad*2, h, h/2); ctx.fill();
+    const grd = ctx.createLinearGradient(pad,0,W-pad,0);
+    grd.addColorStop(0,'#FFD23F'); grd.addColorStop(0.6,'#FF7A88'); grd.addColorStop(1,'#FF2D2D');
+    ctx.fillStyle = grd;
+    roundRect(ctx, pad, y, w, h, h/2); ctx.fill();
+
+    // flame emoji at end
+    if (combo >= 4){
+      ctx.font = '18px sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('🔥', pad + w + 6, y+h*0.5);
+    }
+  }
+
+  // ---------- Main loop ----------
+  function loop(ts){
+    if (state !== STATE.PLAY) return;
+    if (!lastTs) lastTs = ts;
+    const dt = Math.min(0.05, (ts - lastTs) / 1000);
+    lastTs = ts;
+
+    // --- update ---
+    // timer
+    timeLeft -= dt;
+    const tShow = Math.max(0, Math.ceil(timeLeft));
+    elTimer.textContent = tShow;
+    if (tShow <= 10) elTimerPill.classList.add('warn');
+    if (timeLeft <= 0){ endGame(); return; }
+
+    // basket physics (smooth follow with velocity feel)
+    const prevX = basket.x;
+    const dx = basket.targetX - basket.x;
+    basket.x += dx * Math.min(1, dt * 16);
+    basket.vx = (basket.x - prevX) / dt;
+    layoutBasket();
+
+    // keyboard fallback
+    if (keys['ArrowLeft'] || keys['a']) basket.x -= 360*dt, basket.targetX = basket.x;
+    if (keys['ArrowRight'] || keys['d']) basket.x += 360*dt, basket.targetX = basket.x;
+    basket.x = Math.max(basket.w*0.5, Math.min(W - basket.w*0.5, basket.x));
+
+    // spawn rate increases over time
+    spawnTimer -= dt;
+    const rate = Math.max(0.28, 0.75 - (60 - timeLeft) * 0.008);
+    if (spawnTimer <= 0){
+      spawn(); spawnTimer = rate * (0.6 + Math.random()*0.9);
+      // sometimes spawn a small burst
+      if (Math.random() < 0.15 && timeLeft < 45){
+        setTimeout(()=>{ if(state===STATE.PLAY) spawn(); }, 120);
+      }
+    }
+
+    // combo decay
+    if (combo > 0){
+      comboTimer -= dt;
+      if (comboTimer <= 0){ combo = 0; elCombo.textContent = '0'; }
+    }
+
+    // items fall
+    for (const it of items){
+      it.x += it.vx * dt;
+      it.y += it.vy * dt;
+      it.vy += 180 * dt;
+      it.rot += it.vr * dt;
+      // wall bounce
+      if (it.x < it.r){ it.x = it.r; it.vx = Math.abs(it.vx); }
+      if (it.x > W - it.r){ it.x = W - it.r; it.vx = -Math.abs(it.vx); }
+      // catch check when reaching basket height
+      if (!it.caught && it.y > basket.y - it.r*0.2 && it.y < basket.y + basket.h*0.4){
+        if (inCatchZone(it)) onCatch(it);
+      }
+    }
+    // cleanup
+    for (let i=items.length-1;i>=0;i--){
+      const it = items[i];
+      if (it.caught || it.y > H + 60) items.splice(i,1);
+    }
+
+    // particles
+    for (const p of particles){
+      p.age += dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vy += p.g * dt;
+    }
+    for (let i=particles.length-1;i>=0;i--) if (particles[i].age >= particles[i].life) particles.splice(i,1);
+
+    // popups
+    for (const p of popups){
+      p.age += dt; p.y += p.vy * dt; p.vy *= 0.96;
+    }
+    for (let i=popups.length-1;i>=0;i--) if (popups[i].age >= popups[i].life) popups.splice(i,1);
+
+    // shake decay
+    if (shakeT > 0) shakeT -= dt;
+
+    // --- draw ---
+    drawBackground(ts/1000);
+
+    ctx.save();
+    if (shakeT > 0){
+      const s = (shakeT/0.25) * shakeMag;
+      ctx.translate((Math.random()-0.5)*s, (Math.random()-0.5)*s);
+    }
+
+    for (const it of items) drawItem(it);
+    drawBasket();
+    drawParticles();
+    drawPopups();
+    drawComboBar();
+
+    ctx.restore();
+
+    requestAnimationFrame(loop);
+  }
+
+  // Small "idle" animation so start screen feels alive
+  (function idleLoop(){
+    if (state === STATE.PLAY) return requestAnimationFrame(idleLoop);
+    drawBackground(performance.now()/1000);
+    // draw a mini drifting basket at bottom for visual
+    layoutBasket();
+    // gentle float
+    const t = performance.now()/1000;
+    basket.x = basket.targetX = W/2 + Math.sin(t*0.8) * (W*0.18);
+    drawBasket();
+    requestAnimationFrame(idleLoop);
+  })();
+
+  // Ensure correct layout
+  window.addEventListener('resize', ()=>{ layoutBasket(); });
+})();
+</script>
+</body>
+</html>
